@@ -163,7 +163,7 @@ Fixed scales keep small differences small, so scores are honest about close call
 - **Short history.** Under a year of data (Jan–Sep 2026), so no seasonal pattern can be learned. "Last month" and similar phrases count back from the last data date, not today.
 - **Rough map.** Mandis are placed at their district's headquarters; the data has no mandi coordinates or district boundaries. Some mandi names don't match their district.
 - **Sparse weather.** Bareilly and Saharanpur have no sensor reading on the last day.
-- **Untested hosting.** No deployment setup is included. The app reads `../Dataset/agritech_analytics.db` at runtime and needs a full Node.js runtime (not "edge").
+- **Hosting.** The app reads `../Dataset/agritech_analytics.db` at runtime and needs a full Node.js runtime (not "edge"). `web/next.config.mjs` bundles the database with every server route, so it deploys to Vercel with **Root Directory** set to `web`, "Include files outside the root directory" left on, and Node.js 22.x or 24.x. Updating the data means committing a new database file and redeploying.
 
 ---
 
