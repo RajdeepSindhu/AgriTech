@@ -1,0 +1,9 @@
+Dataset/*
+!Dataset/clean/DATA_DICTIONARY.md
+!Dataset/agritech_analytics.db
+
+.planning/
+scratch/
+__pycache__/
+Problem Statements - TransOrg AgentIQ Datathon.pdf
+.claude/
