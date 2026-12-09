@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { mapDistricts } from "@/lib/home";
 import { one } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import AuthBar from "./AuthBar";
 import Nav from "./Nav";
 import StatusBar from "./StatusBar";
 import ThemeSwitch from "./ThemeSwitch";
@@ -15,7 +17,7 @@ export default function Masthead() {
     <header className="masthead">
       <h1>
         <Link href="/" style={{ color: "inherit", textDecoration: "none" }}>
-          Mandi Intelligence
+          KRISHI Intelligence
         </Link>
       </h1>
       <div className="sub">AgriTech Mandi-to-Market Supply Chain Optimizer</div>
@@ -25,10 +27,18 @@ export default function Masthead() {
         <Suspense fallback={<span>Data edition • 2026</span>}>
           <Status />
         </Suspense>
+        <Suspense fallback={<span className="auth-bar">Account</span>}>
+          <SessionBar />
+        </Suspense>
       </div>
       <Nav />
     </header>
   );
+}
+
+async function SessionBar() {
+  const user = await getCurrentUser();
+  return <AuthBar user={user} />;
 }
 
 // Server part of the status bar: fetches the data end date and per-district weather, then hands
