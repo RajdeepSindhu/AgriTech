@@ -1,7 +1,7 @@
 // Password hashing, session token hashing, and input validation helpers.
 // Kept free of Next.js server-only imports so Node's test runner can unit-test it directly.
 
-import { randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual, createHash, createHmac } from "node:crypto";
 
 const SCRYPT_KEYLEN = 64;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,6 +34,49 @@ export function generateSessionToken() {
 /** Hash a raw session token before storing or looking it up in SQLite. */
 export function hashSessionToken(token) {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/** Create a stateless HMAC-SHA256 signed session token (`payload.sig`). */
+export function signSessionPayload(payload, secret) {
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = createHmac("sha256", secret).update(encoded).digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+/** Verify an HMAC-signed session token and return its payload if valid and unexpired. */
+export function verifySessionPayload(token, secret, now = Date.now()) {
+  if (typeof token !== "string" || typeof secret !== "string" || !secret) return null;
+  const dot = token.indexOf(".");
+  if (dot <= 0 || dot === token.length - 1) return null;
+  const encoded = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  if (!encoded || !sig || sig.includes(".")) return null;
+
+  const expected = createHmac("sha256", secret).update(encoded).digest();
+  let actual;
+  try {
+    actual = Buffer.from(sig, "base64url");
+  } catch {
+    return null;
+  }
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+
+  try {
+    const data = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    if (
+      !data ||
+      typeof data.id !== "number" ||
+      typeof data.name !== "string" ||
+      typeof data.email !== "string" ||
+      typeof data.exp !== "number" ||
+      data.exp <= now
+    ) {
+      return null;
+    }
+    return { id: data.id, name: data.name, email: data.email };
+  } catch {
+    return null;
+  }
 }
 
 /** Validate and normalize registration/login inputs. Returns `{ ok, error, values }`. */

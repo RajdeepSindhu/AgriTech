@@ -4,8 +4,10 @@ import {
   generateSessionToken,
   hashPassword,
   hashSessionToken,
+  signSessionPayload,
   validateAuthInput,
   verifyPassword,
+  verifySessionPayload,
 } from "../lib/auth-crypto.js";
 
 test("hashPassword and verifyPassword match the original password", () => {
@@ -51,4 +53,21 @@ test("validateAuthInput validates registration and login inputs", () => {
     email: "raj@example.com",
     password: "password123",
   });
+});
+
+test("signSessionPayload and verifySessionPayload validate HMAC cookies", () => {
+  const secret = "test-secret-key";
+  const future = Date.now() + 60_000;
+  const token = signSessionPayload({ id: 7, name: "Rajdeep", email: "raj@example.com", exp: future }, secret);
+
+  assert.deepEqual(verifySessionPayload(token, secret), {
+    id: 7,
+    name: "Rajdeep",
+    email: "raj@example.com",
+  });
+  assert.equal(verifySessionPayload(token, "wrong-secret"), null);
+  assert.equal(verifySessionPayload(token + "x", secret), null);
+
+  const expired = signSessionPayload({ id: 7, name: "Rajdeep", email: "raj@example.com", exp: Date.now() - 1 }, secret);
+  assert.equal(verifySessionPayload(expired, secret), null);
 });

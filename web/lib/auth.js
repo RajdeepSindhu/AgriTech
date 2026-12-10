@@ -1,11 +1,12 @@
-// Server-side authentication helpers: cookie sessions backed by SQLite.
+// Server-side authentication helpers: HMAC-signed httpOnly cookie sessions + SQLite user store.
 import "server-only";
 import { cookies, headers } from "next/headers";
 import {
-  generateSessionToken,
   hashPassword,
   hashSessionToken,
+  signSessionPayload,
   verifyPassword,
+  verifySessionPayload,
 } from "./auth-crypto";
 import {
   createUserRecord,
@@ -17,6 +18,14 @@ import {
 
 export const SESSION_COOKIE = "agritech_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+
+function getSessionSecret() {
+  return (
+    process.env.AUTH_SECRET ||
+    process.env.VERCEL_PROJECT_ID ||
+    "krishi-intelligence-local-session-secret"
+  );
+}
 
 async function setSessionCookie(token, expiresAt) {
   const headerStore = await headers();
@@ -32,12 +41,18 @@ async function setSessionCookie(token, expiresAt) {
   });
 }
 
-/** Issue a new SQLite session and write its httpOnly cookie. */
-export async function createSession(userId) {
-  const token = generateSessionToken();
-  const tokenHash = hashSessionToken(token);
+/** Issue a signed httpOnly session cookie (and record it in SQLite when available). */
+export async function createSession(user) {
   const expiresAt = Date.now() + SESSION_TTL_MS;
-  insertSession({ tokenHash, userId, expiresAt });
+  const token = signSessionPayload(
+    { id: user.id, name: user.name, email: user.email, exp: expiresAt },
+    getSessionSecret(),
+  );
+  try {
+    insertSession({ tokenHash: hashSessionToken(token), userId: user.id, expiresAt });
+  } catch (err) {
+    console.warn("Could not persist session row in SQLite", err);
+  }
   await setSessionCookie(token, expiresAt);
 }
 
@@ -49,7 +64,7 @@ export async function registerUser({ name, email, password }) {
   const passwordHash = hashPassword(password);
   try {
     const user = createUserRecord({ name, email, passwordHash });
-    await createSession(user.id);
+    await createSession(user);
     return { ok: true, user };
   } catch (err) {
     if (String(err?.message).includes("UNIQUE")) {
@@ -65,24 +80,26 @@ export async function authenticateUser({ email, password }) {
   if (!record || !verifyPassword(password, record.password_hash)) {
     return { ok: false, status: 401, error: "Invalid email or password." };
   }
-  await createSession(record.id);
-  return {
-    ok: true,
-    user: {
-      id: record.id,
-      name: record.name,
-      email: record.email,
-      createdAt: record.created_at,
-    },
+  const user = {
+    id: Number(record.id),
+    name: record.name,
+    email: record.email,
+    createdAt: record.created_at,
   };
+  await createSession(user);
+  return { ok: true, user };
 }
 
-/** Delete the active session from SQLite and clear the session cookie. */
+/** Delete the active session from SQLite (if present) and clear the session cookie. */
 export async function logoutUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (token) {
-    deleteSessionByHash(hashSessionToken(token));
+    try {
+      deleteSessionByHash(hashSessionToken(token));
+    } catch {
+      // Ignore missing temp DB on serverless containers
+    }
   }
   cookieStore.delete(SESSION_COOKIE);
 }
@@ -92,5 +109,15 @@ export async function getCurrentUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  return findSessionUser(hashSessionToken(token));
+
+  // Verify the stateless HMAC-signed session token first so sessions work across serverless instances.
+  const signedUser = verifySessionPayload(token, getSessionSecret());
+  if (signedUser) return signedUser;
+
+  // Fallback lookup for any legacy opaque session token stored locally.
+  try {
+    return findSessionUser(hashSessionToken(token));
+  } catch {
+    return null;
+  }
 }
