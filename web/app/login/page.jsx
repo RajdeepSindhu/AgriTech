@@ -27,7 +27,7 @@ async function LoginBody() {
 
 export default function LoginPage() {
   return (
-    <Section title="Sign in" lede="Sign in with your local AgriTech account. All market tools remain open without an account.">
+    <Section title="Sign in" >
       <Suspense fallback={<div className="card auth-panel">Checking session…</div>}>
         <LoginBody />
       </Suspense>

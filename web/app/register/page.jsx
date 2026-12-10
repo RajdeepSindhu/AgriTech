@@ -29,7 +29,6 @@ export default function RegisterPage() {
   return (
     <Section
       title="Create account"
-      lede="Create an account for Krishi Intelligence. Accounts are stored in SQLite (with automatic temporary storage on serverless hosts)."
     >
       <Suspense fallback={<div className="card auth-panel">Checking session…</div>}>
         <RegisterBody />
