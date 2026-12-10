@@ -17,7 +17,7 @@ import {
 } from "@/lib/predictions";
 import { day, dec2, inr, pct, signedPct } from "@/lib/format";
 
-export const metadata = { title: "Price forecast · Mandi Intelligence" };
+export const metadata = { title: "Price forecast · Krishi Intelligence" };
 
 // Human-readable names for the method keys stored in pred_backtest
 const METHOD_LABEL = {

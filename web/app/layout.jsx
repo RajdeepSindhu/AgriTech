@@ -11,7 +11,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 const serif = Playfair_Display({ variable: "--font-serif", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata = {
-  title: "Mandi Intelligence",
+  title: "Krishi Intelligence",
   description: "AgriTech Mandi-to-Market supply chain dashboard, price forecasts and crop suggestions.",
 };
 

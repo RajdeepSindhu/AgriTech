@@ -5,7 +5,7 @@ import { Section } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 
 export const metadata = {
-  title: "Sign in · Mandi Intelligence",
+  title: "Sign in · Krishi Intelligence",
 };
 
 async function LoginBody() {

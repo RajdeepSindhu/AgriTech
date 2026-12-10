@@ -9,7 +9,7 @@ import { Section } from "@/components/ui";
 import { runAgent } from "@/lib/agent";
 import { SUGGESTED } from "@/lib/suggested";
 
-export const metadata = { title: "Ask the data · Mandi Intelligence" };
+export const metadata = { title: "Ask the data · Krishi Intelligence" };
 
 export default function Page(props) {
   return (

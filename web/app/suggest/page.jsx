@@ -10,7 +10,7 @@ import { Kpi, MissingPredictions, Section, TableView } from "@/components/ui";
 import { districts, hasPredictions, scoresFor } from "@/lib/predictions";
 import { inr, int, pct, signedPct } from "@/lib/format";
 
-export const metadata = { title: "Crop suggestions · Mandi Intelligence" };
+export const metadata = { title: "Crop suggestions · Krishi Intelligence" };
 
 // If #1 and #2 are within this many points, the page calls it a close call: the gap is smaller
 // than the forecast's own uncertainty.

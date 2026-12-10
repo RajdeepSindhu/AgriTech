@@ -5,7 +5,7 @@ import { Section } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 
 export const metadata = {
-  title: "Register · Mandi Intelligence",
+  title: "Register · Krishi Intelligence",
 };
 
 async function RegisterBody() {
